@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "145169088726",
+    "project_id": "mobilebamking",
+    "storage_bucket": "mobilebamking.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:145169088726:android:d462ef0b469428d0648977",
+        "android_client_info": {
+          "package_name": "org.robotsmali.mobilebamking"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBbw7aTxte4IH2oF8P4zO7q_mAavfOXOjI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
