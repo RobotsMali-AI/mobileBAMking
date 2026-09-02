@@ -8,6 +8,7 @@ import '../models/voice_intent.dart';
 import '../services/action_handler.dart';
 import '../services/app_state.dart';
 import '../services/audio_record_service.dart';
+import '../services/model_download_service.dart';
 import '../services/serious_python.dart';
 import '../services/slu_asr_service.dart';
 import '../services/tts_service.dart';
@@ -267,6 +268,7 @@ class _MainScaffoldState extends State<MainScaffold> {
     final currentTab = context.select<AppState, int>(
       (state) => state.currentTab,
     );
+    final models = context.watch<ModelDownloadService>();
     final slu = context.watch<SluAsrService>();
     final tts = context.watch<TTSService>();
     final numbers = context.watch<NumberService>();
@@ -284,7 +286,7 @@ class _MainScaffoldState extends State<MainScaffold> {
               alignment: Alignment.topCenter,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
-                child: _buildStatusBanner(slu, tts, numbers),
+                child: _buildStatusBanner(models, slu, tts, numbers),
               ),
             ),
           ),
@@ -348,10 +350,14 @@ class _MainScaffoldState extends State<MainScaffold> {
   }
 
   Widget _buildStatusBanner(
+    ModelDownloadService models,
     SluAsrService slu,
     TTSService tts,
     NumberService numbers,
   ) {
+    if (!models.isReady) {
+      return const SizedBox.shrink(key: ValueKey('models-not-ready'));
+    }
     final status = _statusText;
     if (status != null) {
       return Card(

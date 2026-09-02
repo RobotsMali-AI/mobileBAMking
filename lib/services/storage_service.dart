@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -39,6 +40,45 @@ class StorageService {
       debugPrint('[STORAGE] upload failed path=$remotePath: $error');
       debugPrintStack(stackTrace: stackTrace);
       rethrow;
+    }
+  }
+
+  Future<void> downloadFile({
+    required String remotePath,
+    required File destination,
+    required void Function(int transferred, int total) onProgress,
+  }) async {
+    final stopwatch = Stopwatch()..start();
+    StreamSubscription<TaskSnapshot>? subscription;
+    try {
+      await destination.parent.create(recursive: true);
+      final reference = _storage.ref().child(remotePath);
+      final task = reference.writeToFile(destination);
+      subscription = task.snapshotEvents.listen(
+        (snapshot) =>
+            onProgress(snapshot.bytesTransferred, snapshot.totalBytes),
+      );
+      final snapshot = await task;
+      if (snapshot.state != TaskState.success) {
+        throw StateError('Download finished with state ${snapshot.state}.');
+      }
+      onProgress(snapshot.bytesTransferred, snapshot.totalBytes);
+      stopwatch.stop();
+      debugPrint(
+        '[STORAGE:download] completed remotePath=$remotePath '
+        'bytes=${snapshot.bytesTransferred} '
+        'elapsedMs=${stopwatch.elapsedMilliseconds}',
+      );
+    } catch (error, stackTrace) {
+      stopwatch.stop();
+      debugPrint(
+        '[STORAGE:download] failed remotePath=$remotePath '
+        'elapsedMs=${stopwatch.elapsedMilliseconds}: $error',
+      );
+      debugPrintStack(stackTrace: stackTrace);
+      rethrow;
+    } finally {
+      await subscription?.cancel();
     }
   }
 }

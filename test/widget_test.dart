@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobilebamking/models/voice_intent.dart';
 import 'package:mobilebamking/services/app_state.dart';
+import 'package:mobilebamking/services/model_download_service.dart';
 import 'package:mobilebamking/services/tts_service.dart';
 
 void main() {
@@ -113,6 +114,30 @@ void main() {
         chunks.join(' '),
         'kelen fila saba naani duuru wɔɔrɔ wolonfila segin kɔnɔntɔn tan',
       );
+    });
+  });
+
+  group('Remote model manifest', () {
+    test('has unique identifiers and paths', () {
+      expect(AppModels.all.map((model) => model.id).toSet(), hasLength(6));
+      expect(
+        AppModels.all.map((model) => model.remotePath).toSet(),
+        hasLength(6),
+      );
+      expect(
+        AppModels.all.every(
+          (model) => model.remotePath.startsWith('${AppModels.remoteRoot}/'),
+        ),
+        isTrue,
+      );
+    });
+
+    test('total byte count matches the artifacts', () {
+      final total = AppModels.all.fold<int>(
+        0,
+        (sum, model) => sum + model.expectedBytes,
+      );
+      expect(AppModels.totalBytes, total);
     });
   });
 

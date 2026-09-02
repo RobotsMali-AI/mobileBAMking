@@ -14,10 +14,12 @@ import 'services/app_state.dart';
 import 'services/audio_record_service.dart';
 import 'services/auth_service.dart';
 import 'services/database_service.dart';
+import 'services/model_download_service.dart';
 import 'services/serious_python.dart';
 import 'services/slu_asr_service.dart';
 import 'services/storage_service.dart';
 import 'services/tts_service.dart';
+import 'widget/model_download_overlay.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,6 +38,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
   AuthService? _auth;
   StorageService? _storage;
   AudioRecordService? _recorder;
+  ModelDownloadService? _models;
   TTSService? _tts;
   SluAsrService? _slu;
   NumberService? _numbers;
@@ -88,8 +91,9 @@ class _AppBootstrapState extends State<AppBootstrap> {
       final auth = AuthService(database: database);
       final storage = StorageService();
       final recorder = AudioRecordService();
-      final tts = TTSService();
-      final slu = SluAsrService();
+      final models = ModelDownloadService(storage: storage);
+      final tts = TTSService(models: models);
+      final slu = SluAsrService(models: models);
       final numbers = NumberService();
       final appState = AppState();
       final actions = ActionHandler(
@@ -106,6 +110,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
         _auth = auth;
         _storage = storage;
         _recorder = recorder;
+        _models = models;
         _tts = tts;
         _slu = slu;
         _numbers = numbers;
@@ -114,7 +119,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
         _initializingFirebase = false;
       });
 
-      unawaited(_initializeVoiceServices(slu, tts, numbers));
+      unawaited(_initializeVoiceServices(models, slu, tts, numbers));
     } catch (error, stackTrace) {
       debugPrint('[BOOT] Firebase initialization failed: $error');
       debugPrintStack(stackTrace: stackTrace);
@@ -127,6 +132,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
   }
 
   Future<void> _initializeVoiceServices(
+    ModelDownloadService models,
     SluAsrService slu,
     TTSService tts,
     NumberService numbers,
@@ -144,6 +150,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
     }
 
     await Future.wait([
+      guarded('MODELS', models.init),
       guarded('SLU', slu.init),
       guarded('TTS', tts.init),
       guarded('PY', numbers.init),
@@ -155,6 +162,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
     _recorder?.dispose();
     _slu?.dispose();
     _tts?.dispose();
+    _models?.dispose();
     _numbers?.dispose();
     _appState?.dispose();
     super.dispose();
@@ -176,6 +184,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
         Provider<AuthService>.value(value: _auth!),
         Provider<StorageService>.value(value: _storage!),
         Provider<AudioRecordService>.value(value: _recorder!),
+        ChangeNotifierProvider<ModelDownloadService>.value(value: _models!),
         ChangeNotifierProvider<TTSService>.value(value: _tts!),
         ChangeNotifierProvider<SluAsrService>.value(value: _slu!),
         ChangeNotifierProvider<NumberService>.value(value: _numbers!),
@@ -253,6 +262,9 @@ class MobileBamkingApp extends StatelessWidget {
       title: 'Mobile Bamking',
       debugShowCheckedModeBanner: false,
       theme: _theme,
+      builder:
+          (context, child) =>
+              ModelDownloadOverlay(child: child ?? const SizedBox.shrink()),
       home: const AuthWrapper(),
     );
   }

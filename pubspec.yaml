@@ -70,12 +70,6 @@ dev_dependencies:
 flutter:
   assets:
     - app/app.zip
-    - assets/asr/quartznum.onnx
-    - assets/slu/soloni-ic-slot-fintech-v0-encoder.onnx
-    - assets/slu/soloni-ic-slot-fintech-v0-embedding.onnx
-    - assets/slu/soloni-ic-slot-fintech-v0-decoder.onnx
-    - assets/slu/soloni-ic-slot-fintech-v0-classifier.onnx
-    - assets/vits/bam-vits.onnx
     - assets/vits/tokens.txt
 
 

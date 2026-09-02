@@ -5,12 +5,15 @@ import 'dart:isolate';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 
-import '../core/asset_manager.dart';
 import '../core/native_bindings.dart';
 import '../core/vocab.dart';
 import '../models/voice_intent.dart';
+import 'model_download_service.dart';
 
 class SluAsrService extends ChangeNotifier {
+  SluAsrService({required ModelDownloadService models}) : _models = models;
+
+  final ModelDownloadService _models;
   final ReceivePort _responses = ReceivePort();
   final Map<int, Completer<String>> _pending = {};
 
@@ -39,21 +42,14 @@ class SluAsrService extends ChangeNotifier {
     final stopwatch = Stopwatch()..start();
 
     try {
-      final paths = await Future.wait([
-        AssetManager.copyAssetToLocal('assets/asr/quartznum.onnx'),
-        AssetManager.copyAssetToLocal(
-          'assets/slu/soloni-ic-slot-fintech-v0-encoder.onnx',
-        ),
-        AssetManager.copyAssetToLocal(
-          'assets/slu/soloni-ic-slot-fintech-v0-decoder.onnx',
-        ),
-        AssetManager.copyAssetToLocal(
-          'assets/slu/soloni-ic-slot-fintech-v0-embedding.onnx',
-        ),
-        AssetManager.copyAssetToLocal(
-          'assets/slu/soloni-ic-slot-fintech-v0-classifier.onnx',
-        ),
-      ]);
+      await _models.init();
+      final paths = [
+        _models.pathFor(AppModels.numberAsr),
+        _models.pathFor(AppModels.sluEncoder),
+        _models.pathFor(AppModels.sluDecoder),
+        _models.pathFor(AppModels.sluEmbedding),
+        _models.pathFor(AppModels.sluClassifier),
+      ];
 
       _responseSubscription ??= _responses.listen(_handleWorkerMessage);
       _worker = await Isolate.spawn<Map<String, dynamic>>(_sluWorkerMain, {

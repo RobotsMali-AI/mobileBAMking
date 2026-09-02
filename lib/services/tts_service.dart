@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import '../core/asset_manager.dart';
+import 'model_download_service.dart';
 
 class TTSService extends ChangeNotifier {
   static const int _maxCacheBytes = 100 * 1024 * 1024;
@@ -28,6 +29,7 @@ class TTSService extends ChangeNotifier {
     'I ka ɲininkali jaabi bɛ sɔrɔ ninnu cɛma',
   ];
 
+  final ModelDownloadService _models;
   final AudioPlayer _audioPlayer = AudioPlayer();
   final ReceivePort _responses = ReceivePort();
   final Map<int, Completer<String>> _pendingGeneration = {};
@@ -53,7 +55,7 @@ class TTSService extends ChangeNotifier {
   bool get isPlaying => _isPlaying;
   String? get initializationError => _initializationError;
 
-  TTSService() {
+  TTSService({required ModelDownloadService models}) : _models = models {
     _audioPlayer.onPlayerStateChanged.listen((state) {
       _isPlaying = state == PlayerState.playing;
       notifyListeners();
@@ -72,8 +74,9 @@ class TTSService extends ChangeNotifier {
     final stopwatch = Stopwatch()..start();
 
     try {
+      await _models.init();
       final paths = await Future.wait([
-        AssetManager.copyAssetToLocal('assets/vits/bam-vits.onnx'),
+        Future.value(_models.pathFor(AppModels.vits)),
         AssetManager.copyAssetToLocal('assets/vits/tokens.txt'),
       ]);
       final root = await getApplicationCacheDirectory();
